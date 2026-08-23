@@ -551,6 +551,10 @@ function connect(){
       if(dLife) setDataUsage(null,null,dLife[1],dLife[2]);
       const ver=line.match(/^\[ver\]\s+fw\s+(\S+)\s+built\s+(.+)$/);
       if(ver){ $("fwVer").textContent="fw "+ver[1]; toast("Running fw "+ver[1]+" · built "+ver[2]); }
+      // A sensor that failed to initialise replies on the log topic, not with a
+      // JSON payload -- so without this the panel would just keep showing
+      // whatever was last rendered and look healthy.
+      if(/^\[accel\] not initialised/.test(line)) accelFault(line);
       return;
     }
     if(t.endsWith("/cell")){
@@ -603,7 +607,12 @@ function confirmCmd(cmd){
   delete pending[cmd];
 }
 
-function publishCmd(cmd,extra,el){
+/* qos defaults to 1 (guaranteed delivery) for anything that actuates hardware.
+   Repeated read-only polls pass qos 0: a QoS-1 poll the broker queues during a
+   dropout comes back minutes later carrying its original ts, which the node
+   would otherwise treat as a live command. Fire-and-forget is correct for a
+   reading you are about to take again in two seconds anyway. */
+function publishCmd(cmd,extra,el,qos){
   const payload=JSON.stringify(Object.assign({cmd,secret:CONFIG.secret,ts:Date.now()},extra||{}));
   if(demo || !client || !connected){
     // demo behaviour so the UI still responds
@@ -611,7 +620,7 @@ function publishCmd(cmd,extra,el){
     setTimeout(()=>demoReply(cmd),320);       // fake the node's round-trip
     toast(label(cmd)+" (demo)"); return;
   }
-  client.publish(topics().cmd,payload,{qos:1},err=>{
+  client.publish(topics().cmd,payload,{qos:(qos===0?0:1)},err=>{
     if(err){ toast(label(cmd)+" failed"); if(el)el.classList.remove("pending"); }
     else { toast(label(cmd)+" sent"); markPending(cmd,el); }
   });
@@ -675,7 +684,21 @@ function demoStatus(){ dSeq++; dLat+=(Math.random()-.5)*.0004; dLon+=(Math.rando
 
 /* Demo replies for the diagnostic panels, so every panel can be verified in the
    browser before the hardware is live. Mirrors the firmware's real payloads. */
+/* Demo payloads must never be mistaken for real node data on a diagnostics
+   screen -- that is exactly how a dead sensor reads as a working one. Every
+   panel rendered from demo data gets a visible DEMO stripe appended. */
+let renderingDemo=false;
+function demoTag(){
+  return renderingDemo
+    ? '<div class="cellrow full" style="border-color:var(--gold);background:rgba(232,184,75,.08)">'+
+      '<div class="x" style="color:var(--gold);font-weight:600">◆ DEMO DATA — simulated, not from the node</div></div>'
+    : '';
+}
 function demoReply(cmd){
+  renderingDemo=true;
+  try{ demoReplyInner(cmd); } finally { renderingDemo=false; }
+}
+function demoReplyInner(cmd){
   if(cmd==="obd") renderObd({rep:"demo",cool:88,oil:96,egt:412,iat:34,volt:14.1,fuel:62,
     rpm:1850,load:37,amb:29,run:734,dtcn:0});
   else if(cmd==="dtc") renderObd({rep:"demo dtc",dtcn:1,dtc:"P0401"});
@@ -849,7 +872,7 @@ function renderCell(c){
   } else {
     add("RAT", c.rat||"—", "not LTE", true);
   }
-  $("cellGrid").innerHTML=rows.join("");
+  $("cellGrid").innerHTML=rows.join("")+demoTag();
 }
 
 /* ---------- system diagnostics / I2C scan / accelerometer ---------- */
@@ -863,7 +886,7 @@ function renderDiag(c){
   add("Network", c.net?"connected":"down", "reg="+c.reg+" csq="+c.csq, true);
   add("Data (GPRS)", c.data?"up":"down");
   add("CAN bus", c.can?"up":"down", (c.canf||0)+" frames read so far", true);
-  $("sysGrid").innerHTML=rows.join("");
+  $("sysGrid").innerHTML=rows.join("")+demoTag();
   toast("Diagnostics received");
 }
 function renderScan(c){
@@ -871,7 +894,7 @@ function renderScan(c){
   rows.push('<div class="cellrow full"><div class="k">Devices found</div><div class="v">'+c.n+'</div>'+
     '<div class="x">'+(c.addrs?("0x"+c.addrs.trim().split(/\s+/).join(", 0x")):"none")+'</div></div>');
   rows.push('<div class="cellrow full"><div class="x">Expect 0x36 gauge · 0x18 accelerometer · 0x20 expander</div></div>');
-  $("sysGrid").innerHTML=rows.join("");
+  $("sysGrid").innerHTML=rows.join("")+demoTag();
   toast(c.n+" I2C device(s) found");
 }
 let lastAccel=null;
@@ -883,7 +906,20 @@ function renderAccel(c){
     const color=Math.abs(v)>1.2?"var(--gold)":"var(--ice)";
     return '<div class="cellrow full"><div class="k">'+name+'</div><div class="v">'+v.toFixed(3)+' g</div>'+bar(pct,color)+'</div>';
   };
-  $("accelGrid").innerHTML = axisRow("X",c.x)+axisRow("Y",c.y)+axisRow("Z",c.z);
+  $("accelGrid").innerHTML = axisRow("X",c.x)+axisRow("Y",c.y)+axisRow("Z",c.z)+demoTag();
+}
+/* The node could not talk to the LIS3DH. Replace any stale readings with the
+   fault, stop polling, and say what to check -- a blank or frozen panel reads
+   as "fine" and that is how a dead sensor goes unnoticed. */
+function accelFault(line){
+  $("accelInt").textContent="FAULT";
+  $("accelGrid").innerHTML=
+    '<div class="cellrow full" style="border-color:var(--red);background:rgba(213,15,44,.08)">'+
+    '<div class="k" style="color:var(--red)">Not initialised</div>'+
+    '<div class="x" style="color:var(--red)">The node could not reach the LIS3DH at 0x18 on boot. '+
+    'Check CS&rarr;3V3, SDO&rarr;GND, SDA&rarr;IO15, SCL&rarr;IO16, VCC&rarr;3V3, GND&rarr;GND, then reboot the node. '+
+    'Run “Scan I2C bus” in System: if 0x18 is missing the wiring is the problem; if it is present the chip is answering but failed its WHO_AM_I check.</div></div>';
+  if(accelWatching) toggleAccelWatch();
 }
 let accelWatching=false, accelTimer=null;
 function toggleAccelWatch(){
@@ -891,7 +927,9 @@ function toggleAccelWatch(){
   const b=$("accelWatch");
   b.classList.toggle("active",accelWatching);
   b.textContent=accelWatching?"Stop watching":"Live watch";
-  if(accelWatching){ publishCmd("accel",null,null); accelTimer=setInterval(()=>publishCmd("accel",null,null),1000); }
+  // 2 s at QoS 0: fast enough to watch a tilt, light enough not to flood a
+  // cellular link with commands that could be queued and redelivered stale.
+  if(accelWatching){ publishCmd("accel",null,null,0); accelTimer=setInterval(()=>publishCmd("accel",null,null,0),2000); }
   else if(accelTimer){ clearInterval(accelTimer); accelTimer=null; }
 }
 function fmtUptime(s){ s=s||0; const h=Math.floor(s/3600),m=Math.floor((s%3600)/60);
@@ -930,7 +968,7 @@ function renderObd(o){
       (o.dtc?'<div class="x">'+o.dtc+'</div>':'<div class="x">none stored</div>')+'</div>');
   }
   if(!rows.length) rows.push('<div class="cellempty">Empty report — engine may not be running, or CAN isn\'t wired in yet.</div>');
-  $("obdGrid").innerHTML=rows.join("");
+  $("obdGrid").innerHTML=rows.join("")+demoTag();
   toast("OBD report ("+(o.rep||"—")+")");
 }
 
