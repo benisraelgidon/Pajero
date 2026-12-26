@@ -37,7 +37,7 @@
   :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
   a{color:var(--teal);text-decoration:none}
   .num{font-variant-numeric:tabular-nums}
-  .hint{font-size:13px;color:var(--muted);line-height:1.5}
+  .hint{font-size:13px;color:var(--muted);line-height:1.5} .hint.warn{color:var(--warn)}
   [hidden]{display:none!important}
 
   /* head: the key screen of the Pi */
@@ -53,12 +53,13 @@
 
   /* ring gauges */
   .stale .rings,.stale #armTxt,.stale #armDot{opacity:.4}
-  .rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px} .rings.four{grid-template-columns:1fr 1fr}
+  .rings{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px} @media(min-width:560px){.rings{grid-template-columns:repeat(4,1fr)}}
   .ring{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px 8px 8px;text-align:center;position:relative}
   .ring .k{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.1em}
-  .ring svg{display:block;width:100%;max-width:130px;margin:6px auto 0;fill:none;stroke-width:7}
+  .ring>svg{display:block;width:100%;max-width:130px;margin:6px auto 0;fill:none;stroke-width:7}
   .ring .t{stroke:var(--faint)} .ring .a{stroke:var(--teal);transition:stroke-dasharray .6s}
-  .ring text{fill:var(--text);stroke:none;text-anchor:middle;font:700 25px Inter,sans-serif} .ring .u{fill:var(--muted);font:500 10.5px Inter,sans-serif}
+  .ring text{fill:var(--text);stroke:none;text-anchor:middle;font:700 25px Inter,sans-serif} .ring .n.s{font-size:21px} .ring .u{fill:var(--muted);font:500 10.5px Inter,sans-serif}
+  .ring .ic{fill:none;stroke:var(--muted);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round} .ring.chg .ic{stroke:var(--ok);animation:chg 1.6s ease-in-out infinite} .ring.chg .a{stroke:var(--ok)} @keyframes chg{50%{opacity:.3}}
   .ring.l1{border:2px solid var(--warn);padding:9px 7px 7px} .ring.l1 .a{stroke:var(--warn)} .ring.l1 .n{fill:var(--warn)}
   .ring.l2{border:2px solid var(--bad);padding:9px 7px 7px} .ring.l2 .a{stroke:var(--bad)} .ring.l2 .n{fill:var(--bad)}
 
@@ -153,6 +154,10 @@
   <symbol id="toggle" viewBox="0 0 24 24"><rect x="3.4" y="7.8" width="17.2" height="8.4" rx="4.2"/><circle class="m" cx="16.2" cy="12" r="2.6"/></symbol>
   <symbol id="phone" viewBox="0 0 24 24"><rect x="6.8" y="2.8" width="10.4" height="18.4" rx="2.2"/><circle class="m" cx="12" cy="17.8" r="1.4"/></symbol>
   <symbol id="usb" viewBox="0 0 24 24"><path d="M12 18V3.6M9.6 6 12 3.4 14.4 6M12 15.6l-4.4-3V9.4M12 13.2l4.4-2.6V8"/><circle class="m" cx="12" cy="19.4" r="2.2"/></symbol>
+  <symbol id="sat" viewBox="0 0 24 24"><path d="M2.6 7.4 7.4 2.6l2.8 2.8-4.8 4.8zM13.8 18.6l4.8-4.8 2.8 2.8-4.8 4.8zM12 8.6l3.4 3.4-3.4 3.4L8.6 12zM7.8 7.8l2.5 2.5M13.7 13.7l2.5 2.5"/><circle class="m" cx="5.4" cy="18.6" r="2.2"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M9 20v-6M14 20v-10M19 20V5"/><circle class="m" cx="4.2" cy="18.6" r="1.8"/></symbol>
+  <symbol id="cell" viewBox="0 0 24 24"><rect x="3" y="7" width="15.6" height="10" rx="2"/><path d="M21.4 10.4v3.2"/><circle class="m" cx="7.6" cy="12" r="2"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13.6 2.6 5.4 13.6h5.8l-1 7.8 8.4-11.2h-6z"/></symbol>
   <symbol id="gauge" viewBox="0 0 24 24"><path d="M2.6 17a9.4 9.4 0 0 1 18.8 0M12 17l5-5.2"/><circle class="m" cx="12" cy="17" r="2"/></symbol>
   <symbol id="wifi" viewBox="0 0 24 24"><path d="M4.4 11.2a10.6 10.6 0 0 1 15.2 0M7.4 14.4a6.4 6.4 0 0 1 9.2 0"/><circle class="m" cx="12" cy="18.2" r="2"/></symbol>
   <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10" cy="10" r="5.8"/><path d="m14.4 14.4 6 6"/></symbol>
@@ -250,6 +255,11 @@
       <div class="hint" id="hotSw"></div>
       <div id="hotGrid" class="grid"></div>
       <div class="row"><button class="btn" id="hotBtn"></button><button class="btn" id="hotNow" hidden>On again now</button></div>
+      <div id="radBox" hidden style="margin-top:14px">
+        <div class="k">Wi-Fi and Bluetooth through</div>
+        <div class="row"><button class="btn" id="radOwn">Built-in</button><button class="btn" id="radXi">XIAO</button></div>
+        <div class="hint" id="radHint" aria-live="polite"></div>
+      </div>
     </div></section>
 
     <section class="acc" data-sec="usb" id="usbBox" hidden><button aria-expanded="false"><svg class="i"><use href="#usb"/></svg>Internet over USB<span class="s" id="usbState"></span></button><div class="in">
@@ -440,11 +450,19 @@ setInterval(()=>{
   else if(connected&&lastMsg>0&&napMin()&&a>120000) setBanner("demo",(state.sav?"Power saver: the battery is low. It sends its position every ":"The tracker is saving power. It wakes up every ")+napMin()+" min, or when something touches the truck.");
 },4000);
 
+/* the phone puts the page to sleep in the background: its connection is dead then, though nobody has told the page. A new one brings the last report the server keeps */
+let hidAt=0;
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){ hidAt=Date.now(); return; }
+  if(!demo&&client&&!fw&&hidAt&&Date.now()-hidAt>30000){ connected=false; lastMsg=0; connect(); }
+  hidAt=0;
+});
+
 /* ---------- the demo ---------- */
 let dLat=31.7683,dLon=35.2137,dSeq=0;
 function demoStatus(){ dSeq++; dLat+=(Math.random()-.5)*.0004; dLon+=(Math.random()-.5)*.0004;
-  return{lat:+dLat.toFixed(5),lon:+dLon.toFixed(5),fix:"3D",sats:7+dSeq%3,spd:0,bv:0,csq:17+dSeq%4,op:"Demo network",net:"LTE",
-    fw:"2.7.1",hs:dCfg.hotspot?[3,2,84,dCfg.hotmb]:undefined,sw:dCfg.hotspot||dCfg.usbnet?1:undefined,arm:dArm,nr:dCfg.near?1:undefined,wns:dCfg.winnes&&dCfg.winnesid?1:undefined,rep:10,slp:0,q:0,mot:1,mv:700+dSeq*4,fen:dFen.map(f=>f.on?0:-2),
+  return{lat:+dLat.toFixed(5),lon:+dLon.toFixed(5),fix:"3D",sats:7+dSeq%3,spd:0,bs:1,bv:4.27,bat:64,dbm:-97-dSeq%4,csq:17+dSeq%4,op:"Demo network",net:"LTE",
+    fw:"2.8.0",xi:dCfg.xiao?2:undefined,hs:dCfg.hotspot?[3,2,84,dCfg.hotmb]:undefined,sw:dCfg.hotspot?1:dCfg.usbnet?2:undefined,arm:dArm,nr:dCfg.near?1:undefined,wns:dCfg.winnes&&dCfg.winnesid?1:undefined,rep:10,slp:0,q:0,mot:1,mv:700+dSeq*4,fen:dFen.map(f=>f.on?0:-2),
     wh:dCfg.wh?1:undefined,whh:dCfg.wh?[dCfg.whfrom,dCfg.whto]:undefined,un:dCfg.usbnet,pl:dPl.concat([dCfg.plangb,dCfg.plansms]),ts:Date.now()}; }
 function demoReply(cmd,extra){
   if(demoTracker(cmd,extra)) return;
@@ -453,24 +471,29 @@ function demoReply(cmd,extra){
 }
 
 /* ---------- ring gauges, as on the Pi: 270 degrees, a lit part, the number in the middle ---------- */
-const RINGS=[["rSpd","SPEED"],["rGps","GPS"],["rSig","4G"],["rBat","BATTERY"]], ARC=43*Math.PI*1.5, FULL=43*Math.PI*2;
-$("rings").innerHTML=RINGS.map(([id,k])=>'<div class="ring" id="'+id+'"'+(id==="rBat"?" hidden":"")+'><div class="k">'+k+'</div><svg viewBox="0 0 100 86" role="img" aria-label="'+k+'"><g transform="rotate(135 50 50)"><circle class="t" cx="50" cy="50" r="43" stroke-dasharray="'+ARC+" "+FULL+'"/><circle class="a" cx="50" cy="50" r="43" stroke-dasharray="0 '+FULL+'"/></g><text class="n" x="50" y="57">--</text><text class="u" x="50" y="75"></text></svg></div>').join("");
+const RINGS=[["rSpd","SPEED","gauge"],["rGps","GPS","sat"],["rSig","4G","bars"],["rBat","BATTERY","cell"]], ARC=43*Math.PI*1.5, FULL=43*Math.PI*2;
+$("rings").innerHTML=RINGS.map(([id,k,ic])=>'<div class="ring" id="'+id+'"><div class="k">'+k+'</div><svg viewBox="0 0 100 86" role="img" aria-label="'+k+'"><g transform="rotate(135 50 50)"><circle class="t" cx="50" cy="50" r="43" stroke-dasharray="'+ARC+" "+FULL+'"/><circle class="a" cx="50" cy="50" r="43" stroke-dasharray="0 '+FULL+'"/></g><use class="ic" href="#'+ic+'" x="41" y="13" width="18" height="18"/><text class="n" x="50" y="57">--</text><text class="u" x="50" y="75"></text></svg></div>').join("");
 function ring(id,f,num,unit,lvl){ const g=$(id); g.className="ring"+(lvl?" l"+lvl:""); f=Math.max(0,Math.min(1,f||0));
-  g.querySelector(".a").setAttribute("stroke-dasharray",ARC*f+" "+FULL); g.querySelector(".n").textContent=num==null?"--":num; g.querySelector(".u").textContent=unit; }
+  g.querySelector(".a").setAttribute("stroke-dasharray",ARC*f+" "+FULL); const n=g.querySelector(".n"); n.textContent=num==null?"--":num; n.classList.toggle("s",n.textContent.length>3&&n.textContent[0]==="~"); g.querySelector(".u").textContent=unit; g.lastElementChild.setAttribute("aria-label",g.firstElementChild.textContent+": "+(num==null?"":num+" ")+unit); }
 
 let hasBat=null;
+/* s.bs: 0 on battery, 1 charging, 2 full, 3 no battery. While it charges its percentage is worked out by the tracker, so "~" */
+function batShow(s){
+  const b=s.bs==null?(s.bv>2.5?(s.chg===1?1:0):3):s.bs, p=s.bat>=0&&b!==3?s.bat:null;
+  ring("rBat",p/100,p==null?null:(b===1?"~":"")+p+"%",["on battery","charging","full","no battery"][b],b===0&&p!=null?(p<15?2:p<30?1:0):0);
+  $("rBat").classList.toggle("chg",b===1); $("rBat").querySelector(".ic").setAttribute("href",b===1?"#bolt":"#cell");
+}
 function render(s){
   state=s; if(s.fw) $("fwVer").textContent="firmware "+s.fw;
   { const f=s.fen||[], n=i=>(fences[i]&&fences[i].name)||"fence "+(i+1);
     $("geoState").textContent=f.map((v,i)=>v===-2?null:v===1?"in "+n(i):v===0?"outside "+n(i):n(i)+" on").filter(Boolean).join(" · ")||"off"; }
   const lock=s.fix==="3D"||s.fix==="2D", kmh=typeof s.spd==="number"?Math.round(s.spd):null, sig=s.csq==null||s.csq===99?null:s.csq;
   ring("rSpd",kmh/160,kmh,"km/h"); ring("rGps",lock?s.sats/12:0,lock?s.sats:null,lock?"satellites":"no position",lock?0:1);
-  ring("rSig",sig/31,sig==null?null:Math.round(sig/31*100),"%",sig!=null&&sig<6?1:0);
-  const had=hasBat; hasBat=s.bv>2.5; $("rBat").hidden=!hasBat; $("rings").classList.toggle("four",hasBat);          // no battery in the holder: nothing about it anywhere
-  if(hasBat) $("rBat").firstElementChild.textContent=s.chg===1?"CHARGING":s.chg===0?"NOT CHARGING":"BATTERY"; if(hasBat) ring("rBat",s.bat/100,s.bat>=0?s.bat:s.bv.toFixed(1),s.bat>=0?"%":"V",s.bat<20&&s.chg!==1?2:s.chg===0?1:0);
+  if(s.dbm) ring("rSig",(s.dbm+125)/45,s.dbm,"dBm",s.dbm<-115?1:0); else ring("rSig",sig/31,sig==null?null:Math.round(sig/31*100),sig==null?"no network":"%",sig!=null&&sig<6?1:0);      // -80 dBm = excellent, -115 = just enough
+  const had=hasBat; hasBat=s.bv>2.5; batShow(s);
   if(cfgNow&&had!==hasBat&&!document.querySelector("#cfgForm .new,#cfgForm .bad")) renderCfg(cfgNow);
   if(demo) setBanner("demo","This is a demo with an invented tracker. Tap here to connect yours."); else setBanner("live","");
-  winS=s.wns===undefined?null:s.wns; winShow(); usbShow(s.un); hotShow(s); swShow(s);
+  winS=s.wns===undefined?null:s.wns; winShow(); usbShow(s.un); hotShow(s); radShow(s); swShow(s);
   if(s.op) $("simState").textContent=s.op;
   if(s.pl) renderPlan({own_mb:s.pl[0]/1000,usb_mb:s.pl[1]/1000,sms:s.pl[2],left:s.pl[3],gb:s.pl[4],smsmax:s.pl[5]});
   const la=s.lat!=null?s.lat:s.llat!=null?s.llat:s.est?s.est[0]:null, lo=s.lat!=null?s.lon:s.llat!=null?s.llon:s.est?s.est[1]:null, c=$("mapCoord");
@@ -620,6 +643,14 @@ function hotShow(s){
   $("hotGrid").innerHTML=h?'<div class="cellrow"><div class="k">Joined</div><div class="v">'+(+h[1]||0)+'</div></div><div class="cellrow"><div class="k">Today</div><div class="v">'+fmtMB(+h[2]||0)+'</div>'+(h[3]?'<div class="x">of '+fmtMB(+h[3])+'</div>':"")+'</div>':"";
   $("hotBtn").textContent=hotOn?"Turn it off":"Turn it on"; $("hotNow").hidden=!(h&&(h[0]===5||h[0]===7));
 }
+/* the radio: s.xi 1 = XIAO chosen but not found, 2 = in use, 3 = it needs its new program, 4 = the tracker is looking for it, left out = the built-in one */
+function radShow(s){
+  const v=(s.fw||"").split(".").map(Number), can=v[0]>2||(v[0]===2&&v[1]>=8), x=s.xi|0; $("radBox").hidden=!can; if(!can) return;
+  for(const [id,on] of [["radOwn",!x],["radXi",!!x]]){ $(id).classList.toggle("sel",on); $(id).setAttribute("aria-pressed",on); }
+  $("radHint").textContent=x===2?"The XIAO is in use: it sends the Wi-Fi \"Pajero-setup\" and listens for your phone and watch.":x===4?"Looking for the XIAO…":x===3?"The XIAO needs its new program. Until then the tracker uses its built-in Wi-Fi and Bluetooth.":x?"The XIAO does not answer: check its power and its three wires. Until then the tracker uses its built-in Wi-Fi and Bluetooth.":"The ones on the tracker's own board. They hear badly, so the XIAO reaches further.";
+  $("radHint").classList.toggle("warn",x===1||x===3);
+}
+for(const [id,on] of [["radOwn",0],["radXi",1]]) $(id).addEventListener("click",e=>publishCmd("cfgset",{set:{xiao:on}},e.currentTarget));
 $("hotBtn").addEventListener("click",e=>publishCmd("cfgset",{set:{hotspot:hotOn?0:1}},e.currentTarget));
 $("hotNow").addEventListener("click",e=>publishCmd("hot",null,e.currentTarget));
 
@@ -631,10 +662,10 @@ const SET=[["Phone numbers"],
  ["Alarm"],["sens","Sensitivity while awake","1 = hard knock only, 10 = very light touch, 0 = off",0,10],["wsens","Sensitivity to wake it up","The same scale, while it saves power. 0 = movement does not wake it",0,10],["near","Quiet when I'm near","An armed alarm first looks for your phone or watch","on"],["nearrssi","How close is near","70 = a few metres, 85 = around the truck, 95 = as far as it can hear",40,100],["nearwifi","My phone on its Wi-Fi counts too","Its Wi-Fi stays on while armed; a phone that joined it counts as you. Uses more power, not while it sleeps","on"],["nearwdbm","How close is near on Wi-Fi","A smaller number = closer. 100 = as far as it reaches",40,100],["tilt","Tilt alarm, degrees","Jacked up or on a tow truck. 0 = off",0,45],
  ["tow","Moved alarm, metres","0 = off",0,5000],["speed","Speed alert, km/h","0 = off",0,200],["armdelay","Time to get out, seconds","",0,600],
  ["autoarm","Arm by itself, minutes parked","0 = off",0,240],/* not fitted: ["lockarms","Lock arms, unlock disarms","","on"], */
- ["Battery"],["nochg","Tell me when it doesn't charge, minutes","0 = off",0,1440],["psave","Power saver below, battery %","When it doesn't charge: sleeps, and only wakes up to send its position. 0 = off",0,90],["pswake","Power saver: position every, minutes","",5,1440],["pssms","Power saver: position by SMS too","Counts in the SMS per day","on"],
- ["battlow","Tracker battery low, volts","0 = off",0,42,10],
- ["Power"],["sleep","Save power while parked","The tracker switches itself off in between: the app and SMS only answer at each wake-up","on"],["wakemin","Wake up every, minutes","",1,720],["led","Status light","One short blink every 5 seconds. The blue power light and the red network light are wired straight to the power: only tape helps there","on"],
- ["Wi-Fi hotspot"],["hotspot","Share the 4G over its Wi-Fi","Up to 8 devices. The small switch marked USB on the board must be at OFF","on"],["hotpark","Off after, minutes parked","Driving turns it on again. 0 = never off by itself",0,1440],["hotmb","Most data per day, MB","Then it stops until midnight. 0 = no limit",0,60000],
+ ["Battery"],["nochg","Tell me when it doesn't charge, minutes","0 = off",0,1440],["psave","Power saver below, battery %","When it doesn't charge: sleeps, and only wakes up to send its position. 0 = off",0,90],["pswake","Low battery: position every, minutes","Only while the power saver is on. The normal one is under Power",5,1440],["pssms","Power saver: position by SMS too","Counts in the SMS per day","on"],
+ ["battlow","Tracker battery low, volts","0 = off",0,42,10],["battmah","Size of the battery, mAh","Printed on it. Only for the percentage shown while it charges",500,20000],
+ ["Power"],["sleep","Save power while parked","The tracker switches itself off in between: the app and SMS only answer at each wake-up","on"],["wakemin","Wake up and send the position every, minutes","While parked",1,720],["led","Status light","One short blink every 5 seconds. The blue power light and the red network light are wired straight to the power: only tape helps there","on"],
+ ["Wi-Fi hotspot"],["hotspot","Share the 4G over its Wi-Fi","Up to 8 devices. The small switch marked USB on the board must be at OFF","on"],["hotpark","Off after, minutes parked","Driving turns it on again. 0 = never off by itself",0,1440],["hotmb","Most data per day, MB","Then it stops until midnight. 0 = no limit",0,60000],["xiao","Wi-Fi and Bluetooth through the XIAO","The XIAO ESP32-S3 on the pins. When it does not answer, the tracker uses its own","on"],
  ["Data package"],["plangb","Data in the package, GB","You are warned at 80 % and 95 %. 0 = no limit",0,1000],["plansms","SMS in the package","0 = no limit",0,60000],["plandays","Days it lasts","From the day it was started. 0 = no end",0,366],
  ["Data"],["repdrive","Position every, seconds, driving","",5,300],["reppark","Position every, seconds, parked","Higher = less data",10,3600],
  ["usbnet","Internet over USB","Shares the 4G with whatever the USB cable is in","on"],["wifi","Settings Wi-Fi at every start","For 10 minutes","on"],
@@ -847,7 +878,7 @@ function renderBoard(c){
   const rows=[], add=(k,v,x,full)=>{ if(v==null||v==="") return; rows.push('<div class="cellrow'+(full?" full":"")+'"><div class="k">'+k+'</div><div class="v">'+esc(v)+'</div>'+(x?'<div class="x">'+esc(x)+'</div>':"")+'</div>'); };
   add("Firmware",c.fw,"built "+c.built+(c.trial?" · on trial, not confirmed yet":""),true); add("Running for",fmtUptime(c.up),"last start: "+c.rst);
   add("Clock",c.clock?new Date(c.clock*1000).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"not set",c.clock?(c.gclk?"from GPS":"from the network"):"");
-  if(c.bv>2.5) add("Battery",c.bv.toFixed(2)+" V",c.bat+" % · "+(c.chg===1?"charging":c.chg===0?"not charging for "+c.nochg+" min":"charging unknown")+" · "+c.rate.toFixed(1)+" % per hour");
+  if(c.bv>2.5) add("Battery",c.bat>=0?(c.bs===1?"about ":"")+c.bat+" %":"not known yet",(c.bs===2?"full":c.chg===1?"charging":c.chg===0?"not charging for "+c.nochg+" min":"charging unknown")+(c.bs===1||c.bs===2?"":" · "+c.bv.toFixed(2)+" V"));
   add("Modem supply",c.mv?c.mv.toFixed(2)+" V":null); add("Chip temperature",c.temp!=null?c.temp+" °C":null); add("Modem temperature",c.mtemp!=null?c.mtemp+" °C":null);
   add("Storage",c.fsmax?(c.fs/1024).toFixed(1)+" of "+(c.fsmax/1024).toFixed(1)+" MB":null,"route, messages, towers"); add("Free memory",Math.round(c.heap/1024)+" KB","lowest "+Math.round(c.heapmin/1024)+" KB");
   add("Motion sensor",c.mot?"working":"not found"); 
@@ -883,7 +914,7 @@ setInterval(()=>{ if(fw&&Date.now()-fw.at>95000) fwEnd("The tracker stopped answ
 
 /* ---- the demo tracker ---- */
 let dFen=[{name:"Home",on:1,when:3,sms:1,in:"",out:"",p:[31.7705,35.2100,31.7712,35.2160,31.7668,35.2172,31.7660,35.2112]},{name:"Fence 2",on:0,when:3,sms:1,in:"",out:"",p:[]}];
-let dArm="off", dCfg={kind:"cfg",winnes:0,winnesid:"",phone1:"",phone2:"",mynum:"",sms:1,smsmask:839,smsday:20,smscmd:1,wh:1,whfrom:2200,whto:600,sens:5,wsens:7,nochg:60,psave:30,pswake:60,pssms:0,led:0,tilt:5,tow:150,speed:0,autoarm:0,armdelay:60,lockarms:1,battlow:35,pwr:0,carlow:118,repdrive:10,reppark:60,usbnet:1,sleep:0,wakemin:15,wifi:0,plangb:30,plansms:1000,plandays:60,near:0,nearrssi:85,nearwifi:0,nearwdbm:90,hotspot:0,hotpark:30,hotmb:500}, dBt=[], dLearn=0, dPl=[41200,2310000,14,53];
+let dArm="off", dCfg={kind:"cfg",winnes:0,winnesid:"",phone1:"",phone2:"",mynum:"",sms:1,smsmask:839,smsday:20,smscmd:1,wh:1,whfrom:2200,whto:600,sens:5,wsens:7,nochg:60,psave:30,pswake:60,pssms:0,led:0,tilt:5,tow:150,speed:0,autoarm:0,armdelay:60,lockarms:1,battlow:35,battmah:3000,pwr:0,carlow:118,repdrive:10,reppark:60,usbnet:1,sleep:0,wakemin:15,wifi:0,plangb:30,plansms:1000,plandays:60,near:0,nearrssi:85,nearwifi:0,nearwdbm:90,hotspot:0,hotpark:30,hotmb:500,xiao:0}, dBt=[], dLearn=0, dPl=[41200,2310000,14,53];
 function demoTracker(cmd,x){
   const now=Math.floor(Date.now()/1000);
   if(cmd==="bt"){ const a=(x.a||"").split(","), say=scan=>renderTracker({kind:"bt",d:dBt.map(q=>[q[0],q[1],scan&&q[1]===1?-63:0]),scan,limit:-dCfg.nearrssi,near:scan&&(dCfg.nearwifi&&dArm!=="off"||dBt.some(q=>q[1]===1))?1:0,...(dCfg.nearwifi?{wf:dArm!=="off"?1:0,wn:dArm!=="off"?1:0,wd:dArm!=="off"?-71:0,wl:-dCfg.nearwdbm}:{}),...(dCfg.hotspot||(dCfg.nearwifi&&dArm!=="off")?{j:[["02:11:22:33:44:55",-58,dBt.some(q=>q[1]===4)||!dCfg.hotspot?1:0],["02:AA:BB:CC:DD:EE",-66,dCfg.hotspot||dBt.some(q=>q[1]===4)?0:1]]}:{})});
