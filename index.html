@@ -83,6 +83,8 @@
   .rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.3);transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
   @keyframes rip{to{transform:scale(2.6);opacity:0}}
   .armfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 -6px}
+  #hotSw:not(:empty),#usbSw:not(:empty){margin:8px 0}
+  #swNote{border-color:var(--warn);color:var(--warn);font-size:14px;line-height:1.45}
   #motHint{margin-top:10px;color:var(--warn)}
 
   .maphead{padding:12px 14px 10px;display:flex;align-items:center;gap:10px}
@@ -191,6 +193,8 @@
     <div id="drawBar"><div class="hint" id="drawTxt"></div><div class="row"><button class="btn" id="drawUndo">Undo</button><button class="btn" id="drawNo">Cancel</button><button class="btn red" id="drawOk">Done</button></div></div>
   </div>
 
+  <div class="card pad" id="swNote" role="status" hidden></div>
+
   <div class="card" id="list">
     <section class="acc" data-sec="ev"><button aria-expanded="false"><svg class="i"><use href="#flag"/></svg>Activity<span class="s" id="evCount">nothing new</span></button><div class="in">
       <div id="evList"><div class="none">Alerts, fences, and starting and stopping show here while this page is open.</div></div>
@@ -243,12 +247,14 @@
 
     <section class="acc" data-sec="hot" id="hotBox" hidden><button aria-expanded="false"><svg class="i"><use href="#wifi"/></svg>Wi-Fi hotspot<span class="s" id="hotState"></span></button><div class="in">
       <div class="hint" id="hotHint"></div>
+      <div class="hint" id="hotSw"></div>
       <div id="hotGrid" class="grid"></div>
       <div class="row"><button class="btn" id="hotBtn"></button><button class="btn" id="hotNow" hidden>On again now</button></div>
     </div></section>
 
     <section class="acc" data-sec="usb" id="usbBox" hidden><button aria-expanded="false"><svg class="i"><use href="#usb"/></svg>Internet over USB<span class="s" id="usbState"></span></button><div class="in">
       <div class="hint">Shares the tracker's 4G with the computer or Pi its USB cable is in. It uses your data package.</div>
+      <div class="hint" id="usbSw"></div>
       <div class="row"><button class="btn" id="usbBtn"></button></div>
     </div></section>
 
@@ -438,7 +444,7 @@ setInterval(()=>{
 let dLat=31.7683,dLon=35.2137,dSeq=0;
 function demoStatus(){ dSeq++; dLat+=(Math.random()-.5)*.0004; dLon+=(Math.random()-.5)*.0004;
   return{lat:+dLat.toFixed(5),lon:+dLon.toFixed(5),fix:"3D",sats:7+dSeq%3,spd:0,bv:0,csq:17+dSeq%4,op:"Demo network",net:"LTE",
-    fw:"2.7.0",hs:dCfg.hotspot?[3,2,84,dCfg.hotmb]:undefined,arm:dArm,nr:dCfg.near?1:undefined,wns:dCfg.winnes&&dCfg.winnesid?1:undefined,rep:10,slp:0,q:0,mot:1,mv:700+dSeq*4,fen:dFen.map(f=>f.on?0:-2),
+    fw:"2.7.1",hs:dCfg.hotspot?[3,2,84,dCfg.hotmb]:undefined,sw:dCfg.hotspot||dCfg.usbnet?1:undefined,arm:dArm,nr:dCfg.near?1:undefined,wns:dCfg.winnes&&dCfg.winnesid?1:undefined,rep:10,slp:0,q:0,mot:1,mv:700+dSeq*4,fen:dFen.map(f=>f.on?0:-2),
     wh:dCfg.wh?1:undefined,whh:dCfg.wh?[dCfg.whfrom,dCfg.whto]:undefined,un:dCfg.usbnet,pl:dPl.concat([dCfg.plangb,dCfg.plansms]),ts:Date.now()}; }
 function demoReply(cmd,extra){
   if(demoTracker(cmd,extra)) return;
@@ -464,7 +470,7 @@ function render(s){
   if(hasBat) $("rBat").firstElementChild.textContent=s.chg===1?"CHARGING":s.chg===0?"NOT CHARGING":"BATTERY"; if(hasBat) ring("rBat",s.bat/100,s.bat>=0?s.bat:s.bv.toFixed(1),s.bat>=0?"%":"V",s.bat<20&&s.chg!==1?2:s.chg===0?1:0);
   if(cfgNow&&had!==hasBat&&!document.querySelector("#cfgForm .new,#cfgForm .bad")) renderCfg(cfgNow);
   if(demo) setBanner("demo","This is a demo with an invented tracker. Tap here to connect yours."); else setBanner("live","");
-  winS=s.wns===undefined?null:s.wns; winShow(); usbShow(s.un); hotShow(s);
+  winS=s.wns===undefined?null:s.wns; winShow(); usbShow(s.un); hotShow(s); swShow(s);
   if(s.op) $("simState").textContent=s.op;
   if(s.pl) renderPlan({own_mb:s.pl[0]/1000,usb_mb:s.pl[1]/1000,sms:s.pl[2],left:s.pl[3],gb:s.pl[4],smsmax:s.pl[5]});
   const la=s.lat!=null?s.lat:s.llat!=null?s.llat:s.est?s.est[0]:null, lo=s.lat!=null?s.lon:s.llat!=null?s.llon:s.est?s.est[1]:null, c=$("mapCoord");
@@ -593,6 +599,14 @@ $("disarmBtn").addEventListener("click",e=>{ ripple(e.currentTarget,e); publishC
 $("sleepBtn").addEventListener("click",e=>{ ripple(e.currentTarget,e); publishCmd("disarm",{wh:1},e.currentTarget); });
 $("hoursBtn").addEventListener("click",()=>{ openSec("cfg",true);
   let n=0; const t=setInterval(()=>{ const x=document.querySelector('[data-k="whfrom"]'); if(x){ x.closest("details").open=true; x.closest("label").scrollIntoView({block:"center",behavior:"smooth"}); clearInterval(t); } else if(++n>40) clearInterval(t); },250); });
+/* the small switch USB on the board: s.sw 1 = OFF (hotspot), 2 = ON (cable), nothing = the tracker doesn't know */
+function swShow(s){
+  const w=s.sw|0, h=!!s.hs, u=!!s.un, bad=w===2&&h&&!u?"hotspot":w===1&&u&&!h?"cable":"";
+  const now=!w?"The small switch marked USB on the board: OFF for the Wi-Fi hotspot, ON for the USB cable. The tracker can't see its position right now.":w===1?"The small switch marked USB is at OFF: right for the Wi-Fi hotspot. For internet through the USB cable put it at ON.":"The small switch marked USB is at ON: right for the USB cable. For the Wi-Fi hotspot put it at OFF.";
+  $("hotSw").textContent=h?now:""; $("usbSw").textContent=u?now:"";
+  $("swNote").hidden=!bad; $("swNote").textContent=bad==="hotspot"?"The Wi-Fi hotspot is turned on, but the small switch marked USB on the board is at ON. Put it at OFF, or the hotspot has no internet.":bad?"Internet over USB is turned on, but the small switch marked USB on the board is at OFF. Put it at ON, or the cable has no internet.":"";
+  if(w===2&&h){ $("hotState").textContent="switch is at ON"; $("hotHint").textContent=""; } if(w===1&&u) $("usbState").textContent="switch is at OFF";
+}
 let usbOn=null;
 function usbShow(v){ if(v===undefined) return; usbOn=!!v; $("usbBox").hidden=false; $("usbState").textContent=usbOn?"on":"off"; $("usbBtn").textContent=usbOn?"Turn it off":"Turn it on"; }
 $("usbBtn").addEventListener("click",e=>publishCmd("cfgset",{set:{usbnet:usbOn?0:1}},e.currentTarget));
@@ -631,7 +645,7 @@ const MASK=[[0,"Bump"],[1,"Tilt"],[2,"Moved while armed"],[6,"Not charging"],[7,
 let cfgNow=null, cfgWait=null;
 function cfgShown(f,v){ return f[5]?(v/f[5]).toFixed(1):String(v); }
 function renderCfg(c){
-  cfgNow=c; usbShow(c.usbnet); let h="", grp="";
+  cfgNow=c; usbShow(c.usbnet); if(state&&state.sw===1&&c.usbnet) $("usbState").textContent="switch is at OFF"; let h="", grp="";
   const open=[...document.querySelectorAll("#cfgForm details[open]")].map(d=>d.dataset.g);
   SET.forEach(f=>{
     if(f.length===1){ grp=f[0]; if(grp==="Battery"&&hasBat===false) return; h+=(h?"</details>":"")+'<details data-g="'+grp+'"'+(open.includes(grp)?" open":"")+"><summary>"+grp+"</summary>"; return; }
