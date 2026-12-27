@@ -188,7 +188,7 @@
       <button class="cmd" id="sleepBtn">Sleep mode<small id="sleepSay">alerts only in the hours you set</small></button>
       <button class="cmd" id="armBtn">Arm<small>alerts at any time</small></button>
       <button class="cmd" id="armNearBtn">Quiet near me<small>armed, but looks for your phone or watch first</small></button>
-      <button class="cmd" id="disarmBtn">Off<small>no movement alerts</small></button>
+      <button class="cmd" id="disarmBtn">Off<small>no messages at all</small></button>
     </div>
     <div class="armfoot"><span class="hint" id="movTxt"></span><button class="link" id="hoursBtn">Change the hours</button></div>
     <div class="hint" id="motHint" hidden>No motion sensor found: bumps and tilting are not noticed. Moving is still noticed by GPS.</div>
@@ -478,7 +478,7 @@ document.addEventListener("visibilitychange",()=>{
 let dLat=31.7683,dLon=35.2137,dSeq=0;
 function demoStatus(){ dSeq++; dLat+=(Math.random()-.5)*.0004; dLon+=(Math.random()-.5)*.0004;
   return{lat:+dLat.toFixed(5),lon:+dLon.toFixed(5),fix:"3D",sats:7+dSeq%3,spd:0,bs:1,bv:4.27,bat:64,dbm:-97-dSeq%4,csq:17+dSeq%4,op:"Demo network",net:"LTE",
-    fw:"2.10.0",nm:dCfg.nmea?[1,1,1]:undefined,rec:dCfg.rec?dRec:undefined,hs:dCfg.hotspot?[3,2,84,dCfg.hotmb]:undefined,sw:dCfg.hotspot?1:dCfg.usbnet?2:undefined,arm:dArm,nr:dCfg.near?1:undefined,wns:dCfg.winnes&&dCfg.winnesid?1:undefined,rep:10,slp:0,q:0,mot:1,mv:700+dSeq*4,fen:dFen.map(f=>f.on?0:-2),
+    fw:"2.10.2",nm:dCfg.nmea?[1,1,1]:undefined,rec:dCfg.rec?dRec:undefined,hs:dCfg.hotspot?[3,2,84,dCfg.hotmb]:undefined,sw:dCfg.hotspot?1:dCfg.usbnet?2:undefined,arm:dArm,nr:dCfg.near?1:undefined,wns:dCfg.winnes&&dCfg.winnesid?1:undefined,rep:10,slp:0,q:0,mot:1,mv:700+dSeq*4,fen:dFen.map(f=>f.on?0:-2),
     wh:dCfg.wh?1:undefined,whh:dCfg.wh?[dCfg.whfrom,dCfg.whto]:undefined,un:dCfg.usbnet,pl:dPl.concat([dCfg.plangb,dCfg.plansms]),ts:Date.now()}; }
 function demoReply(cmd,extra){
   if(demoTracker(cmd,extra)) return;
@@ -621,7 +621,7 @@ function renderArm(s){
   let dot=T[1], now=a;
   if(a==="off"&&s.arm&&s.whh){ const t=v=>String(v).padStart(4,"0").replace(/(..)$/,":$1"), al=s.whh[0]===s.whh[1]; now="sleep"; dot=s.wh===2?"on":"";
     $("armTxt").textContent="Sleep mode: "+(s.wh===2?"watching now"+(al?"":", until "+t(s.whh[1])):s.wh===1?"starts watching at "+t(s.whh[0]):"waiting for the time"); $("sleepSay").textContent=al?"alerts all day":"alerts "+t(s.whh[0])+" - "+t(s.whh[1]); }
-  else if(a==="off"&&s.arm) $("armTxt").textContent=s.wh!==undefined?"Alarm off, Sleep mode is on":"Off: no alerts when it is bumped or moved";   // hours not told: older firmware
+  else if(a==="off"&&s.arm) $("armTxt").textContent=s.wh!==undefined?"Alarm off, Sleep mode is on":"Off: no SMS, no Telegram, no alerts";   // hours not told: older firmware
   else if(!s.whh) $("sleepSay").textContent="alerts only in the hours you set";
   $("armDot").className="dot "+dot;
   [["sleepBtn",now==="sleep"],["disarmBtn",now==="off"&&!!s.arm],["armBtn",a!=="off"&&!!s.arm&&!s.nr],["armNearBtn",a!=="off"&&!!s.arm&&!!s.nr]].forEach(([b,on])=>$(b).classList.toggle("cur",on));
@@ -703,9 +703,9 @@ $("hotNow").addEventListener("click",e=>publishCmd("hot",null,e.currentTarget));
 
 const SET=[["Phone numbers"],
  ["phone1","Main phone","Gets the SMS alerts","tel"],["phone2","Second phone","Optional","tel"],["mynum","This SIM's own number","Only a note, in case the SIM doesn't know it","tel"],
- ["SMS"],["sms","Send SMS alerts","","on"],["smsmask","Which events send an SMS","","mask"],["smsday","Most SMS per day","Protects your bill",1,100],
+ ["SMS"],["sms","Send SMS alerts","Never in the mode Off","on"],["smsmask","Which events send an SMS","","mask"],["smsday","Most SMS per day","Protects your bill",1,100],
  ["smscmd","Answer SMS questions","WHERE, STATUS or ARM, only from the two numbers above","on"],
- ["Sleep mode"],["wh","Alerts on a bump or movement in these hours","The normal mode, while the alarm is off","on"],["whfrom","From","","time"],["whto","Until","Israel time","time"],
+ ["Sleep mode"],["wh","Alerts on a bump or movement in these hours","Only while the alarm is off. When this is off too, the mode is Off: no messages at all","on"],["whfrom","From","","time"],["whto","Until","Israel time","time"],
  ["Alarm"],["sens","Sensitivity while awake","1 = hard knock only, 10 = very light touch, 0 = off",0,10],["wsens","Sensitivity to wake it up","The same scale, while it saves power. 0 = movement does not wake it",0,10],["near","Quiet when I'm near","An armed alarm first looks for your phone or watch","on"],["nearrssi","How close is near","70 = a few metres, 85 = around the truck, 95 = as far as it can hear",40,100],["nearwifi","My phone on its Wi-Fi counts too","Its Wi-Fi stays on while armed; a phone that joined it counts as you. Uses more power, not while it sleeps","on"],["nearwdbm","How close is near on Wi-Fi","A smaller number = closer. 100 = as far as it reaches",40,100],["tilt","Tilt alarm, degrees","Jacked up or on a tow truck. 0 = off",0,45],
  ["tow","Moved alarm, metres","0 = off",0,5000],["speed","Speed alert, km/h","0 = off",0,200],["armdelay","Time to get out, seconds","",0,600],
  ["autoarm","Arm by itself, minutes parked","0 = off",0,240],
@@ -1028,7 +1028,7 @@ setInterval(()=>{ if(fw&&Date.now()-fw.at>95000) fwEnd("The tracker stopped answ
 /* ---- the demo tracker ---- */
 let dFen=[{name:"Home",on:1,when:3,sms:1,in:"",out:"",p:[31.7705,35.2100,31.7712,35.2160,31.7668,35.2172,31.7660,35.2112]},{name:"Fence 2",on:0,when:3,sms:1,in:"",out:"",p:[]}];
 let dRec=1, dRecL=[[20261226,143005,23],[20261226,81512,96],[20261225,201040,7]];
-let dArm="off", dCfg={kind:"cfg",winnes:0,winnesid:"",phone1:"",phone2:"",mynum:"",sms:1,smsmask:839,smsday:20,smscmd:1,wh:1,whfrom:2200,whto:600,sens:5,wsens:7,nochg:60,psave:30,pswake:60,pssms:0,led:0,tilt:5,tow:150,speed:0,autoarm:0,armdelay:60,battlow:35,battmah:3000,pwr:0,carlow:118,repdrive:10,reppark:60,usbnet:1,sleep:0,wakemin:15,wifi:0,plangb:30,plansms:1000,plandays:60,near:0,nearrssi:85,nearwifi:0,nearwdbm:90,hotspot:0,hotpark:30,hotmb:500,nmea:0,gpschk:1,xpos:1,rec:0,recvox:5}, dBt=[], dLearn=0, dPl=[41200,2310000,14,53];
+let dArm="off", dCfg={kind:"cfg",winnes:0,winnesid:"",phone1:"",phone2:"",mynum:"",sms:1,smsmask:839,smsday:20,smscmd:1,wh:0,whfrom:2200,whto:600,sens:5,wsens:7,nochg:60,psave:30,pswake:60,pssms:0,led:0,tilt:5,tow:150,speed:0,autoarm:0,armdelay:60,battlow:35,battmah:3000,pwr:0,carlow:118,repdrive:10,reppark:60,usbnet:1,sleep:0,wakemin:15,wifi:0,plangb:30,plansms:1000,plandays:60,near:0,nearrssi:85,nearwifi:0,nearwdbm:90,hotspot:0,hotpark:30,hotmb:500,nmea:0,gpschk:1,xpos:1,rec:0,recvox:5}, dBt=[], dLearn=0, dPl=[41200,2310000,14,53];
 function demoTracker(cmd,x){
   const now=Math.floor(Date.now()/1000);
   if(cmd==="bt"){ const a=(x.a||"").split(","), say=scan=>renderTracker({kind:"bt",d:dBt.map(q=>[q[0],q[1],scan&&q[1]===1?-63:0]),scan,limit:-dCfg.nearrssi,near:scan&&(dCfg.nearwifi&&dArm!=="off"||dBt.some(q=>q[1]===1))?1:0,...(dCfg.nearwifi?{wf:dArm!=="off"?1:0,wn:dArm!=="off"?1:0,wd:dArm!=="off"?-71:0,wl:-dCfg.nearwdbm}:{}),...(dCfg.hotspot||(dCfg.nearwifi&&dArm!=="off")?{j:[["02:11:22:33:44:55",-58,dBt.some(q=>q[1]===4)||!dCfg.hotspot?1:0],["02:AA:BB:CC:DD:EE",-66,dCfg.hotspot||dBt.some(q=>q[1]===4)?0:1]]}:{})});
