@@ -85,7 +85,8 @@
   @keyframes rip{to{transform:scale(2.6);opacity:0}}
   .armfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 -6px}
   #hotSw:not(:empty),#usbSw:not(:empty){margin:8px 0}
-  #swNote{border-color:var(--warn);color:var(--warn);font-size:14px;line-height:1.45}
+  #swNote,#gpsNote{border-color:var(--warn);color:var(--warn);font-size:14px;line-height:1.45}
+  #gpsNote{border-color:var(--bad);color:var(--bad)}
   #motHint{margin-top:10px;color:var(--warn)}
 
   .maphead{padding:12px 14px 10px;display:flex;align-items:center;gap:10px}
@@ -200,6 +201,7 @@
     <div id="drawBar"><div class="hint" id="drawTxt"></div><div class="row"><button class="btn" id="drawUndo">Undo</button><button class="btn" id="drawNo">Cancel</button><button class="btn red" id="drawOk">Done</button></div></div>
   </div>
 
+  <div class="card pad" id="gpsNote" role="status" hidden></div>
   <div class="card pad" id="swNote" role="status" hidden></div>
 
   <div class="card" id="list">
@@ -265,6 +267,12 @@
       <div class="hint" id="hotSw"></div>
       <div id="hotGrid" class="grid"></div>
       <div class="row"><button class="btn" id="hotBtn"></button><button class="btn" id="hotNow" hidden>On again now</button></div>
+    </div></section>
+    <section class="acc" data-sec="nm" id="nmBox" hidden><button aria-expanded="false"><svg class="i"><use href="#sat"/></svg>Position for Android<span class="s" id="nmState"></span></button><div class="in">
+      <p class="hint" id="nmHint"></p>
+      <div class="row"><button class="btn" id="nmBtn"></button><button class="btn" id="nmNow" hidden>On again now</button></div>
+      <p class="hint">On the car screen, once: join the Wi-Fi "Pajero-setup". Install an app that takes GPS over TCP, for example GNSS Master. In that app: TCP, address 192.168.4.1, port 10110. In Android: Developer options, "Select mock location app", choose that app.</p>
+      <p class="hint">By the 4G towers it is only an area, often a kilometre wide: enough to see where you are, not for turn by turn.</p>
     </div></section>
 
     <section class="acc" data-sec="usb" id="usbBox" hidden><button aria-expanded="false"><svg class="i"><use href="#usb"/></svg>Internet over USB<span class="s" id="usbState"></span></button><div class="in">
@@ -429,7 +437,7 @@ function ripple(el,ev){
   r.style.width=r.style.height=d+"px"; r.style.left=((ev.clientX||b.left+b.width/2)-b.left-d/2)+"px"; r.style.top=((ev.clientY||b.top+b.height/2)-b.top-d/2)+"px";
   el.appendChild(r); setTimeout(()=>r.remove(),600); if(ev.isTrusted&&navigator.vibrate) navigator.vibrate(12);
 }
-const NAMES={rec:"Recordings",evlog:"Activity",arm:"Arm",disarm:"Mode",cfgget:"Settings",cfgset:"Save",route:"Route",sim:"SIM",inbox:"Messages",smsall:"Old messages",smsclear:"Delete",wifi:"Settings by Wi-Fi",fences:"Fences",fence:"Save",cells:"Cell towers",
+const NAMES={hot:"On again",rec:"Recordings",evlog:"Activity",arm:"Arm",disarm:"Mode",cfgget:"Settings",cfgset:"Save",route:"Route",sim:"SIM",inbox:"Messages",smsall:"Old messages",smsclear:"Delete",wifi:"Settings by Wi-Fi",fences:"Fences",fence:"Save",cells:"Cell towers",
   board:"Tracker details",restart:"Restart",simreset:"Modem restart",plan:"Data and SMS",plannew:"New package",tgtest:"Test alert",accel:"Motion sensor",dump:"Log",bt:"Devices",fwbegin:"Firmware",fwstop:"Stop"};
 const label=c=>NAMES[c]||c;
 const pending={};
@@ -470,7 +478,7 @@ document.addEventListener("visibilitychange",()=>{
 let dLat=31.7683,dLon=35.2137,dSeq=0;
 function demoStatus(){ dSeq++; dLat+=(Math.random()-.5)*.0004; dLon+=(Math.random()-.5)*.0004;
   return{lat:+dLat.toFixed(5),lon:+dLon.toFixed(5),fix:"3D",sats:7+dSeq%3,spd:0,bs:1,bv:4.27,bat:64,dbm:-97-dSeq%4,csq:17+dSeq%4,op:"Demo network",net:"LTE",
-    fw:"2.9.0",rec:dCfg.rec?dRec:undefined,hs:dCfg.hotspot?[3,2,84,dCfg.hotmb]:undefined,sw:dCfg.hotspot?1:dCfg.usbnet?2:undefined,arm:dArm,nr:dCfg.near?1:undefined,wns:dCfg.winnes&&dCfg.winnesid?1:undefined,rep:10,slp:0,q:0,mot:1,mv:700+dSeq*4,fen:dFen.map(f=>f.on?0:-2),
+    fw:"2.10.0",nm:dCfg.nmea?[1,1,1]:undefined,rec:dCfg.rec?dRec:undefined,hs:dCfg.hotspot?[3,2,84,dCfg.hotmb]:undefined,sw:dCfg.hotspot?1:dCfg.usbnet?2:undefined,arm:dArm,nr:dCfg.near?1:undefined,wns:dCfg.winnes&&dCfg.winnesid?1:undefined,rep:10,slp:0,q:0,mot:1,mv:700+dSeq*4,fen:dFen.map(f=>f.on?0:-2),
     wh:dCfg.wh?1:undefined,whh:dCfg.wh?[dCfg.whfrom,dCfg.whto]:undefined,un:dCfg.usbnet,pl:dPl.concat([dCfg.plangb,dCfg.plansms]),ts:Date.now()}; }
 function demoReply(cmd,extra){
   if(demoTracker(cmd,extra)) return;
@@ -496,16 +504,16 @@ function render(s){
   { const f=s.fen||[], n=i=>(fences[i]&&fences[i].name)||"fence "+(i+1);
     $("geoState").textContent=f.map((v,i)=>v===-2?null:v===1?"in "+n(i):v===0?"outside "+n(i):n(i)+" on").filter(Boolean).join(" · ")||"off"; }
   const lock=s.fix==="3D"||s.fix==="2D", kmh=typeof s.spd==="number"?Math.round(s.spd):null, sig=s.csq==null||s.csq===99?null:s.csq;
-  ring("rSpd",kmh/160,kmh,"km/h"); ring("rGps",lock?s.sats/12:0,lock?s.sats:null,lock?"satellites":"no position",lock?0:1);
+  ring("rSpd",kmh/160,kmh,"km/h"); if(s.gj) ring("rGps",0,null,s.gj===2?"faked":"jammed",2); else ring("rGps",lock?s.sats/12:0,lock?s.sats:null,lock?"satellites":"no position",lock?0:1); gpsShow(s);
   if(s.dbm) ring("rSig",(s.dbm+125)/45,s.dbm,"dBm",s.dbm<-115?1:0); else ring("rSig",sig/31,sig==null?null:Math.round(sig/31*100),sig==null?"no network":"%",sig!=null&&sig<6?1:0);      // -80 dBm = excellent, -115 = just enough
   const had=hasBat; hasBat=s.bv>2.5; batShow(s);
   if(cfgNow&&had!==hasBat&&!document.querySelector("#cfgForm .new,#cfgForm .bad")) renderCfg(cfgNow);
   if(demo) setBanner("demo","This is a demo with an invented tracker. Tap here to connect yours."); else setBanner("live","");
-  winS=s.wns===undefined?null:s.wns; winShow(); usbShow(s.un); hotShow(s); recShow(s); swShow(s);
+  winS=s.wns===undefined?null:s.wns; winShow(); usbShow(s.un); hotShow(s); nmShow(s); recShow(s); swShow(s);
   if(s.op) $("simState").textContent=s.op;
   if(s.pl) renderPlan({own_mb:s.pl[0]/1000,usb_mb:s.pl[1]/1000,sms:s.pl[2],left:s.pl[3],gb:s.pl[4],smsmax:s.pl[5]});
   const la=s.lat!=null?s.lat:s.llat!=null?s.llat:s.est?s.est[0]:null, lo=s.lat!=null?s.lon:s.llat!=null?s.llon:s.est?s.est[1]:null, c=$("mapCoord");
-  c.textContent=s.lat!=null?la.toFixed(5)+", "+lo.toFixed(5):s.llat!=null?"last known place":s.est?"by cell towers ±"+s.est[2]+" m":"not known yet";
+  c.textContent=s.lat!=null?la.toFixed(5)+", "+lo.toFixed(5):s.llat!=null?s.gj?"last true place":"last known place":s.est?"by cell towers ±"+s.est[2]+" m":"not known yet";
   if(la!=null) c.href="https://maps.google.com/?q="+la+","+lo; else c.removeAttribute("href");
   showEst(s); updateMap(la,lo); renderArm(s); stateTick();
 }
@@ -545,12 +553,13 @@ const EV_LABEL={
   saver_on:["Power saver on","warn"], saver_off:["Power saver off","ok"], saver_pos:["Power saver: position","ok"], fw_ok:["New firmware works","ok"], fw_back:["Update failed, old firmware is back","bad"],
   boot:["Tracker started","warn"], bump:["Bump or knock while armed","bad"], tilt:["Truck is being tilted","bad"], tow:["Truck is moving while armed","bad"],
   speed:["Over the speed limit","warn"], power_cut:["Not charging","bad"], power_back:["Charging again","ok"], batt_low:["Tracker battery low","warn"],
+  gps_bad:["GPS jammed or faked","bad"], gps_ok:["GPS is reliable again","ok"],
   armed:["Alarm armed","ok"], disarmed:["Alarm disarmed","ok"], sim_gone:["SIM card is gone","bad"], test:["Test alert - this works","ok"]
 };
 /* What the tracker keeps (two weeks) is asked for when Activity is opened, only what is newer than the last time; this phone remembers the rest. */
 const EV_KEY="pajero_ev", EV_DAYS=14; let events=[], evShown=40, evNew=null, evAsked=0, evFrom=0;
 try{ const l=JSON.parse(localStorage.getItem(EV_KEY)||"[]"); if(Array.isArray(l)&&!demo) events=l.filter(v=>v&&v.ev&&v.ts>Date.now()-EV_DAYS*864e5); }catch(e){}
-const evName=v=>{ const k=EV_LABEL[v.ev]; return v.txt&&(!k||/^(geofence|watch|saver|power_cut|batt_low|speed|other)/.test(v.ev))?v.txt:k?k[0]:v.ev; };
+const evName=v=>{ const k=EV_LABEL[v.ev]; return v.txt&&(!k||/^(geofence|watch|saver|power_cut|batt_low|speed|gps_bad|other)/.test(v.ev))?v.txt:k?k[0]:v.ev; };
 const dayOf=t=>{ const d=new Date(t), n=new Date(), y=new Date(n-864e5), s=x=>x.toDateString(); return s(d)===s(n)?"TODAY":s(d)===s(y)?"YESTERDAY":d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}).toUpperCase(); };
 function evDraw(){
   if(!events.length) return;
@@ -572,13 +581,19 @@ function evAsk(){
 }
 function renderEvLog(c){
   if(c.part===0) evNew=[]; if(!evNew) return;                 // a part got lost: the next time brings it
-  (c.e||[]).forEach(x=>{ const p=evNew[evNew.length-1], u=!x[0]; evNew.push({ts:u?(p?p.ts+1:Date.now()-EV_DAYS*864e5+6e4):x[0]*1000,ev:x[1],lat:x[2]||null,lon:x[3]||null,spd:x[4],n:x[6],txt:x[7]||"",log:1,...(u?{u:1}:{})}); });
+  (c.e||[]).forEach(x=>{ const p=evNew[evNew.length-1], u=!x[0]; evNew.push({ts:u?(p?p.ts+1:Date.now()-EV_DAYS*864e5+6e4):x[0]*1000,ev:x[1]==="gps_bad"&&/reliable/.test(x[7]||"")?"gps_ok":x[1],lat:x[2]||null,lon:x[3]||null,spd:x[4],n:x[6],txt:x[7]||"",log:1,...(u?{u:1}:{})}); });
   if(!c.end) return;
   const to=evNew.length?evNew[evNew.length-1].ts+3000:0, a=evFrom*1000;
   events=events.filter(v=>v.ts<a||(!v.log&&v.ts>to&&!evNew.some(w=>w.ev===v.ev&&w.n>1&&v.ts-w.ts<602000))).concat(evNew).sort((x,y)=>y.ts-x.ts); evNew=null; evDraw(); evKeep();
   if(!events.length) $("evList").innerHTML='<div class="none">Nothing in the last two weeks.</div>';
 }
 $("evMore").addEventListener("click",()=>{ evShown+=60; evDraw(); });
+/* s.gj: 2 = the GPS is being faked (s.gk = it says so many km from here), 3 = jammed */
+function gpsShow(s){
+  $("gpsNote").hidden=!s.gj;
+  $("gpsNote").textContent=s.gj===2?"The GPS is being faked"+(s.gk?": it says the truck is "+(+s.gk)+" km from here":"")+". That position is not used. The map shows the last true place"+(s.est?", the circle is where the 4G towers say it is.":"."):
+    s.gj?"The GPS is jammed, or its antenna is off. The map shows the last true place"+(s.est?", the circle is where the 4G towers say it is.":"."):"";
+}
 /* no GPS: the circle where the cell towers say it is */
 let estC=null;
 function showEst(s){
@@ -674,6 +689,16 @@ function hotShow(s){
   $("hotBtn").textContent=hotOn?"Turn it off":"Turn it on"; $("hotNow").hidden=!(h&&(h[0]===5||h[0]===7));
 }
 $("hotBtn").addEventListener("click",e=>publishCmd("cfgset",{set:{hotspot:hotOn?0:1}},e.currentTarget));
+/* the position for an Android car screen: s.nm = [Wi-Fi ready, screens connected, from where: 1 GPS, 2 last place and not moved, 3 towers, 0 nowhere], only sent while it is on */
+let nmOn=false;
+function nmShow(s){
+  const v=(s.fw||"").split(".").map(Number), can=v[0]>2||(v[0]===2&&v[1]>=10); $("nmBox").hidden=!can; if(!can) return;
+  const n=s.nm; nmOn=!!n; $("nmState").textContent=!n?"off":!n[0]?"off while parked":n[1]?["no position now","from the GPS","from the GPS, standing","from the 4G towers"][n[2]]||"on":"waiting for the screen";
+  $("nmHint").textContent=n?n[0]?n[1]?"The car screen gets the position once a second.":"Ready. Nothing is sent until the screen connects."+(s.hs?"":" Its Wi-Fi has no internet unless the hotspot is on too."):"Driving turns it on again.":"Turn it on when the car screen has no good GPS of its own. It gets the tracker's GPS, or the area by the 4G towers when the GPS is jammed or faked.";
+  $("nmBtn").textContent=nmOn?"Turn it off":"Turn it on"; $("nmNow").hidden=!(n&&!n[0]);
+}
+$("nmNow").addEventListener("click",e=>publishCmd("hot",null,e.currentTarget));
+$("nmBtn").addEventListener("click",e=>publishCmd("cfgset",{set:{nmea:nmOn?0:1}},e.currentTarget));
 $("hotNow").addEventListener("click",e=>publishCmd("hot",null,e.currentTarget));
 
 const SET=[["Phone numbers"],
@@ -684,10 +709,12 @@ const SET=[["Phone numbers"],
  ["Alarm"],["sens","Sensitivity while awake","1 = hard knock only, 10 = very light touch, 0 = off",0,10],["wsens","Sensitivity to wake it up","The same scale, while it saves power. 0 = movement does not wake it",0,10],["near","Quiet when I'm near","An armed alarm first looks for your phone or watch","on"],["nearrssi","How close is near","70 = a few metres, 85 = around the truck, 95 = as far as it can hear",40,100],["nearwifi","My phone on its Wi-Fi counts too","Its Wi-Fi stays on while armed; a phone that joined it counts as you. Uses more power, not while it sleeps","on"],["nearwdbm","How close is near on Wi-Fi","A smaller number = closer. 100 = as far as it reaches",40,100],["tilt","Tilt alarm, degrees","Jacked up or on a tow truck. 0 = off",0,45],
  ["tow","Moved alarm, metres","0 = off",0,5000],["speed","Speed alert, km/h","0 = off",0,200],["armdelay","Time to get out, seconds","",0,600],
  ["autoarm","Arm by itself, minutes parked","0 = off",0,240],
+ ["GPS"],["gpschk","Spot fake and jammed GPS","A position outside Israel or an impossible jump is not used, and you are told. Turn it off before a trip abroad","on"],
  ["Battery"],["nochg","Tell me when it doesn't charge, minutes","0 = off",0,1440],["psave","Power saver below, battery %","When it doesn't charge: sleeps, and only wakes up to send its position. 0 = off",0,90],["pswake","Low battery: position every, minutes","Only while the power saver is on. The normal one is under Power",5,1440],["pssms","Power saver: position by SMS too","Counts in the SMS per day","on"],
  ["battlow","Tracker battery low, volts","0 = off",0,42,10],["battmah","Size of the battery, mAh","Printed on it. Only for the percentage shown while it charges",500,20000],
  ["Power"],["sleep","Save power while parked","The tracker switches itself off in between: the app and SMS only answer at each wake-up","on"],["wakemin","Wake up and send the position every, minutes","While parked",1,720],["led","Status light","One short blink every 5 seconds. The blue power light and the red network light are wired straight to the power: only tape helps there","on"],
  ["Wi-Fi hotspot"],["hotspot","Share the 4G over its Wi-Fi","Up to 8 devices. The small switch marked USB on the board must be at OFF","on"],["hotpark","Off after, minutes parked","Driving turns it on again. 0 = never off by itself",0,1440],["hotmb","Most data per day, MB","Then it stops until midnight. 0 = no limit",0,60000],
+ ["Android car screen"],["nmea","Give it the position over Wi-Fi","GPS while it is good, else the area by the 4G towers. How to set up the screen is under Position for Android","on"],
  ["Voice recording"],["rec","Record when somebody talks","Needs the microphone. Tell everybody in the car: recording people without their knowledge can be against the law. It does not record while the tracker sleeps","on"],["recvox","How easily it starts","1 = only clear talk close by, 10 = also quiet talk, but noise sometimes too",1,10],
  ["Door XIAO"],["xpos","Tell it the position","For its LoRa messages. Over Bluetooth: all the time while driving, else only when the truck stands somewhere new. The XIAO must be stored under My phone and watch","on"],
  ["Data package"],["plangb","Data in the package, GB","You are warned at 80 % and 95 %. 0 = no limit",0,1000],["plansms","SMS in the package","0 = no limit",0,60000],["plandays","Days it lasts","From the day it was started. 0 = no end",0,366],
@@ -696,7 +723,7 @@ const SET=[["Phone numbers"],
  ["Winnes GPS app"],["winnes","Send the position there too","Not encrypted, and the maker of that app sees it. It only sends: commands from there are ignored","on"],["winnesid","Tracker ID","The 10 digits you log in with in the Winnes app","id"]];
 const WINS=["Nothing sent yet.","The last position was taken.","The last try failed, it tries again later."]; let winS=null;
 function winShow(){ const e=document.getElementById("winSay"); if(e) e.textContent=cfgNow&&cfgNow.winnes&&cfgNow.winnesid?(WINS[winS]||WINS[0]):""; }
-const MASK=[[0,"Bump"],[1,"Tilt"],[2,"Moved while armed"],[6,"Not charging"],[7,"Charging again"],[8,"Battery low, saver"],[5,"Speed"],[10,"Armed"],[11,"Disarmed"],[12,"Started moving"],[13,"Stopped"],[14,"Restart, other"]];
+const MASK=[[0,"Bump"],[1,"Tilt"],[2,"Moved while armed"],[6,"Not charging"],[7,"Charging again"],[8,"Battery low, saver"],[5,"Speed"],[9,"GPS jammed or faked"],[10,"Armed"],[11,"Disarmed"],[12,"Started moving"],[13,"Stopped"],[14,"Restart, other"]];
 let cfgNow=null, cfgWait=null;
 function cfgShown(f,v){ return f[5]?(v/f[5]).toFixed(1):String(v); }
 function renderCfg(c){
@@ -1001,7 +1028,7 @@ setInterval(()=>{ if(fw&&Date.now()-fw.at>95000) fwEnd("The tracker stopped answ
 /* ---- the demo tracker ---- */
 let dFen=[{name:"Home",on:1,when:3,sms:1,in:"",out:"",p:[31.7705,35.2100,31.7712,35.2160,31.7668,35.2172,31.7660,35.2112]},{name:"Fence 2",on:0,when:3,sms:1,in:"",out:"",p:[]}];
 let dRec=1, dRecL=[[20261226,143005,23],[20261226,81512,96],[20261225,201040,7]];
-let dArm="off", dCfg={kind:"cfg",winnes:0,winnesid:"",phone1:"",phone2:"",mynum:"",sms:1,smsmask:839,smsday:20,smscmd:1,wh:1,whfrom:2200,whto:600,sens:5,wsens:7,nochg:60,psave:30,pswake:60,pssms:0,led:0,tilt:5,tow:150,speed:0,autoarm:0,armdelay:60,battlow:35,battmah:3000,pwr:0,carlow:118,repdrive:10,reppark:60,usbnet:1,sleep:0,wakemin:15,wifi:0,plangb:30,plansms:1000,plandays:60,near:0,nearrssi:85,nearwifi:0,nearwdbm:90,hotspot:0,hotpark:30,hotmb:500,xpos:1,rec:0,recvox:5}, dBt=[], dLearn=0, dPl=[41200,2310000,14,53];
+let dArm="off", dCfg={kind:"cfg",winnes:0,winnesid:"",phone1:"",phone2:"",mynum:"",sms:1,smsmask:839,smsday:20,smscmd:1,wh:1,whfrom:2200,whto:600,sens:5,wsens:7,nochg:60,psave:30,pswake:60,pssms:0,led:0,tilt:5,tow:150,speed:0,autoarm:0,armdelay:60,battlow:35,battmah:3000,pwr:0,carlow:118,repdrive:10,reppark:60,usbnet:1,sleep:0,wakemin:15,wifi:0,plangb:30,plansms:1000,plandays:60,near:0,nearrssi:85,nearwifi:0,nearwdbm:90,hotspot:0,hotpark:30,hotmb:500,nmea:0,gpschk:1,xpos:1,rec:0,recvox:5}, dBt=[], dLearn=0, dPl=[41200,2310000,14,53];
 function demoTracker(cmd,x){
   const now=Math.floor(Date.now()/1000);
   if(cmd==="bt"){ const a=(x.a||"").split(","), say=scan=>renderTracker({kind:"bt",d:dBt.map(q=>[q[0],q[1],scan&&q[1]===1?-63:0]),scan,limit:-dCfg.nearrssi,near:scan&&(dCfg.nearwifi&&dArm!=="off"||dBt.some(q=>q[1]===1))?1:0,...(dCfg.nearwifi?{wf:dArm!=="off"?1:0,wn:dArm!=="off"?1:0,wd:dArm!=="off"?-71:0,wl:-dCfg.nearwdbm}:{}),...(dCfg.hotspot||(dCfg.nearwifi&&dArm!=="off")?{j:[["02:11:22:33:44:55",-58,dBt.some(q=>q[1]===4)||!dCfg.hotspot?1:0],["02:AA:BB:CC:DD:EE",-66,dCfg.hotspot||dBt.some(q=>q[1]===4)?0:1]]}:{})});
@@ -1028,7 +1055,7 @@ function demoTracker(cmd,x){
   else if(cmd==="fences"){ dFen.forEach((f,i)=>renderTracker(Object.assign({kind:"fence",i,st:0},f))); }
   else if(cmd==="fence"){ dFen[x.i]=Object.assign({},x); renderTracker(Object.assign({kind:"fence",st:0},x)); }
   else if(cmd==="cells") renderTracker({kind:"cells",known:12,est:[+(dLat+.002).toFixed(5),+(dLon+.001).toFixed(5),900],c:[[1811474,6551,-112,5,1,+(dLat+.004).toFixed(5),+dLon.toFixed(5),800],[1811459,6551,-105,240,2,+(dLat-.006).toFixed(5),+(dLon+.006).toFixed(5),1500],[1811700,6551,-119,1900,0]]});
-  else if(cmd==="board") renderTracker({kind:"board",fw:"2.9.0",built:"demo",up:8460,rst:"power on",heap:184320,heapmin:150000,temp:44,mtemp:39,mv:4.1,bv:0,bat:74,rate:6.2,chg:1,nochg:0,sav:0,mot:1,led:0,wifi:0,clock:now,gclk:1,fs:420,fsmax:9900,trial:0});
+  else if(cmd==="board") renderTracker({kind:"board",fw:"2.10.0",built:"demo",up:8460,rst:"power on",heap:184320,heapmin:150000,temp:44,mtemp:39,mv:4.1,bv:0,bat:74,rate:6.2,chg:1,nochg:0,sav:0,mot:1,led:0,wifi:0,clock:now,gclk:1,fs:420,fsmax:9900,trial:0});
   else if(cmd==="fwbegin"){ let n=0; const z=x.size, iv=setInterval(()=>{ if(!fw){ clearInterval(iv); return; } n=Math.min(z,n+65536); if(n>=z){ clearInterval(iv); fwReply({kind:"fw",next:z,size:z,done:1,err:""}); } else fwReply({kind:"fw",next:n,size:z,done:0,err:""}); },150); }
   else if(cmd==="fwstop") fwReply({kind:"fw",err:"stopped by you"});
   else return false;
